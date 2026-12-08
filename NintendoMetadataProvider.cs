@@ -45,14 +45,18 @@ namespace NintendoMetadata
             var isPlayniteGameRegionPreferred = pluginSettings.IsPlayniteGameRegionPreferred;
             if (isPlayniteGameRegionPreferred)
             {
-                var regionName = options.GameData.Regions?[0]?.Name;
-                if (regionName != null)
+                var region = options.GameData.Regions?.FirstOrDefault();
+                if (string.Equals(region?.SpecificationId, "hongKong", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(region?.Name?.Trim(), "Hong Kong", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(region?.Name?.Trim(), "HongKong", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(region?.Name?.Trim(), "HK", StringComparison.OrdinalIgnoreCase)
+                    || region?.Name?.Trim() == "香港")
                 {
-                    var success = Enum.TryParse<StoreRegion>(regionName, out var parsedRegion);
-                    if (success)
-                    {
-                        storeRegion = parsedRegion;
-                    }
+                    storeRegion = StoreRegion.HongKong;
+                }
+                else if (Enum.TryParse<StoreRegion>(region?.Name, out var parsedRegion))
+                {
+                    storeRegion = parsedRegion;
                 }
             }
 
@@ -70,6 +74,9 @@ namespace NintendoMetadata
                 case StoreRegion.Asia:
                     this.client = new AsiaNintendoClient(options, pluginSettings);
                     break;
+                case StoreRegion.HongKong:
+                    this.client = new HongKongNintendoClient(options, pluginSettings);
+                    break;
                 default:
                     this.client = new USANintendoClient(options, pluginSettings);
                     break;
@@ -83,7 +90,17 @@ namespace NintendoMetadata
                 GetNintendoGameMetadata();
             }
 
-            var fields = new List<MetadataField> { MetadataField.Links };
+            var isHongKong = client is HongKongNintendoClient;
+            var fields = new List<MetadataField>();
+            if (isHongKong && string.IsNullOrWhiteSpace(game.Title))
+            {
+                return fields;
+            }
+
+            if (!isHongKong)
+            {
+                fields.Add(MetadataField.Links);
+            }
 
             fields.Add(MetadataField.Name);
 
@@ -132,6 +149,11 @@ namespace NintendoMetadata
                 fields.Add(MetadataField.BackgroundImage);
             }
 
+            if (isHongKong)
+            {
+                return fields;
+            }
+
             var ageRatingOrgPriority = playniteApi.ApplicationSettings.AgeRatingOrgPriority;
             var storeRegion = ((NintendoMetadataSettingsViewModel)plugin.GetSettings(false)).Settings.StoreRegion;
             if (game.AgeRatings.Count > 0 &&
@@ -163,7 +185,7 @@ namespace NintendoMetadata
                     
                     // TODO: search by ID
 
-                    return client.SearchGames(a.NormalizeGameName()).Cast<GenericItemOption>().ToList();
+                    return SearchGames(a).Cast<GenericItemOption>().ToList();
                 }, options.GameData.Name);
 
                 if (item != null)
@@ -182,15 +204,14 @@ namespace NintendoMetadata
                 NintendoGame gameResult = new NintendoGame();
                 try
                 {
-                    var normalizeSearchString = options.GameData.Name.NormalizeGameName();
-                    List<GenericItemOption> results = client.SearchGames(normalizeSearchString).Cast<GenericItemOption>().ToList();
+                    var results = SearchGames(options.GameData.Name);
                     if (results.Count == 0)
                     {
                         gameResult = new NintendoGame();
                     }
                     else
                     {
-                        gameResult = (NintendoGame)results.First();
+                        gameResult = results[0];
                     }
                 }
                 catch (Exception e)
@@ -200,6 +221,11 @@ namespace NintendoMetadata
                 }
                 this.game = client.GetGameDetails(gameResult);
             }
+        }
+
+        private List<NintendoGame> SearchGames(string name)
+        {
+            return client.SearchGames(client is HongKongNintendoClient ? name : name.NormalizeGameName());
         }
 
         public override string GetName(GetMetadataFieldArgs args)

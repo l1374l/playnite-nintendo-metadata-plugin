@@ -100,6 +100,8 @@ namespace NintendoMetadata
         Japan,
         [Description("Asia")]
         Asia,
+        [Description("Hong Kong (香港)")]
+        HongKong,
     }
 
     public enum CoverStyle

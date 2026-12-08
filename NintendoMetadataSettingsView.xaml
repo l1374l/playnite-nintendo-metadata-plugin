@@ -21,6 +21,7 @@
                         <nintendata:StoreRegion>Europe</nintendata:StoreRegion>
                         <nintendata:StoreRegion>Japan</nintendata:StoreRegion>
                         <nintendata:StoreRegion>Asia</nintendata:StoreRegion>
+                        <nintendata:StoreRegion>HongKong</nintendata:StoreRegion>
                     </x:Array>
                 </ComboBox.ItemsSource>
                 <ComboBox.ItemTemplate>

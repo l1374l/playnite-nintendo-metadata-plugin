@@ -87,6 +87,7 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Client\AsiaNintendoClient.cs" />
+    <Compile Include="Client\HongKongNintendoClient.cs" />
     <Compile Include="Client\JapanNintendoClient.cs" />
     <Compile Include="Client\EuropeNintendoClient.cs" />
     <Compile Include="Client\USANintentdoClient.cs" />
